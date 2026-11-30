@@ -60,6 +60,7 @@ model Company {
   coverageCrawlState             CoverageCrawlState?
   reviewFlagDismissals           ReviewFlagDismissal[]
   reviewFlagHits                 ReviewFlagHit[]
+  @@index([updatedAt])
 }
 
 enum CompanyIdentifierType {
