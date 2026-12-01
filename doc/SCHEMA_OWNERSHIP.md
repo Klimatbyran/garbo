@@ -6,12 +6,12 @@ Garbo no longer runs `prisma migrate deploy` in Kubernetes. This repo keeps `pri
 
 ## Rules
 
-| Action | Where |
-| --- | --- |
-| New columns / tables on the live Unearth SoR DB | **UnearthData/clark** only |
-| Deploy-time `migrate deploy` | Clark API `db-migration` initContainer |
-| Mirror models for `prisma generate` in this repo | Optional / as needed for Garbo compile — no SQL |
-| Klimatkollen Swedish legacy DB | Separate Postgres; start from this frozen history or a filtered dump |
+| Action                                           | Where                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| New columns / tables on the live Unearth SoR DB  | **UnearthData/clark** only                                           |
+| Deploy-time `migrate deploy`                     | Clark API `db-migration` initContainer                               |
+| Mirror models for `prisma generate` in this repo | Optional / as needed for Garbo compile — no SQL                      |
+| Klimatkollen Swedish legacy DB                   | Separate Postgres; start from this frozen history or a filtered dump |
 
 ## Merge order
 
