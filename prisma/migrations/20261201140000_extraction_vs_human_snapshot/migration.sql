@@ -24,7 +24,7 @@ CREATE TABLE "extraction_vs_human_hits" (
     "companyId" TEXT NOT NULL,
     "companyName" TEXT NOT NULL,
     "wikidataId" TEXT,
-    "tags" TEXT[],
+    "tags" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "dataPointId" TEXT NOT NULL,
     "reportYear" INTEGER,
     "endDate" TIMESTAMP(3) NOT NULL,
