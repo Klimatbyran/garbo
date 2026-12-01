@@ -5,10 +5,7 @@ import precheck from './precheck'
 import checkEmissionsPresence from './checkEmissionsPresence'
 import { vectorDB } from '../lib/vectordb'
 import { QUEUE_NAMES } from '../queues'
-import {
-  withCallbackHandOffJobOpts,
-  withPipelineJobOpts,
-} from '../lib/pipelineJobOptions'
+import { withPipelineJobOpts } from '../lib/pipelineJobOptions'
 import { formatPageProvenanceLog } from '../lib/pageProvenanceLog'
 import { registryService } from '../api/services/registryService'
 
@@ -101,7 +98,6 @@ const parsePdf = new PipelineWorker(
         // result), skipping indexMarkdown/Chroma and precheck entirely.
         // vectorDB.hasReport() below only reflects the *other* flow's Chroma
         // index, so it doesn't tell us anything useful here.
-        // Age-cap completed/failed jobs: run prune skips callbackUrl hand-offs.
         job.editMessage(
           `✅ PDF queued. Parsing via Docling (climate plans pipeline)...`
         )
@@ -110,7 +106,7 @@ const parsePdf = new PipelineWorker(
           ...base,
           name: 'doclingParsePDF',
           queueName: QUEUE_NAMES.DOCLING_PARSE_PDF,
-          opts: withCallbackHandOffJobOpts({
+          opts: withPipelineJobOpts({
             attempts: 3,
             backoff: { type: 'fixed', delay: 120_000 },
           }),

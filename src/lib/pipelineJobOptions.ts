@@ -4,6 +4,13 @@ import type { JobsOptions } from 'bullmq'
  * Completed jobs are evicted by run-level pruning in pipeline-api (15 most recent
  * runs), not per-queue caps. Per-queue removeOnComplete caused saveToAPI jobs to
  * disappear from live Jobbstatus while their run was still within the keep window.
+ *
+ * Do NOT use `removeOnComplete: { age }` / `removeOnFail: { age }` on jobs that
+ * share a queue with company reports (including climate-plan callbackUrl
+ * hand-offs on parsePdf/doclingParsePDF). BullMQ's moveToFinished Lua deletes
+ * *every* job in that queue's completed/failed set older than `age` when any
+ * job with that opt finishes. Hand-offs are trimmed by pipeline-api
+ * `callbackHandOffRetention` (filters on `callbackUrl`) instead.
  */
 export const DEFAULT_PIPELINE_JOB_OPTIONS: JobsOptions = {
   removeOnComplete: false,
@@ -15,19 +22,6 @@ export const DEFAULT_PIPELINE_JOB_OPTIONS: JobsOptions = {
 /** Multiple saveToAPI jobs per run — never use per-queue eviction here. */
 export const SAVE_TO_API_JOB_OPTIONS: JobsOptions = {
   removeOnComplete: false,
-}
-
-/**
- * callbackUrl hand-offs (climate-plans PDF path) are excluded from pipeline-api
- * run prune. Age-cap them at enqueue (BullMQ KeepJobs ages are seconds).
- * pipeline-api cron trim is the safety net for older removeOnComplete:false jobs.
- * Keep ages in sync with pipeline-api CALLBACK_HAND_OFF_JOB_OPTIONS.
- */
-export const CALLBACK_HAND_OFF_KEEP_AGE_S = 24 * 60 * 60
-
-export const CALLBACK_HAND_OFF_JOB_OPTIONS: JobsOptions = {
-  removeOnComplete: { age: CALLBACK_HAND_OFF_KEEP_AGE_S },
-  removeOnFail: { age: CALLBACK_HAND_OFF_KEEP_AGE_S },
 }
 
 export function withPipelineJobOpts(opts?: JobsOptions): JobsOptions {
@@ -57,12 +51,4 @@ export function withPipelineJobOpts(opts?: JobsOptions): JobsOptions {
   }
 
   return merged
-}
-
-/** Company-pipeline defaults plus callbackUrl hand-off eviction. */
-export function withCallbackHandOffJobOpts(opts?: JobsOptions): JobsOptions {
-  return withPipelineJobOpts({
-    ...CALLBACK_HAND_OFF_JOB_OPTIONS,
-    ...opts,
-  })
 }
