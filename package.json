@@ -122,7 +122,7 @@
     "handlebars": ">=4.7.10",
     "shell-quote": ">=1.11.0",
     "follow-redirects": ">=1.16.2",
-    "glob": ">=14.0.2",
+    "glob": ">=14.0.6",
     "minimatch": ">=11.0.1"
   },
   "prisma": {
