@@ -56,6 +56,7 @@ model Company {
   coverageCrawlState             CoverageCrawlState?
   reviewFlagDismissals           ReviewFlagDismissal[]
   reviewFlagHits                 ReviewFlagHit[]
+  extractionVsHumanHits          ExtractionVsHumanHit[]
 }
 
 enum CompanyIdentifierType {
@@ -791,6 +792,55 @@ model ReviewFlagRun {
   updatedAt  DateTime  @updatedAt
 
   @@map("review_flag_runs")
+}
+
+/// Extraction vs human Accuracy: singleton snapshot run (`current`) + lease (`__lease__`).
+/// Refreshed by unearth-api CronJob / staff POST refresh.
+model ExtractionVsHumanRun {
+  id           String    @id
+  /// ready | failed | running
+  status       String
+  windowDays   Int       @default(120)
+  windowStart  DateTime?
+  computedAt   DateTime?
+  durationMs   Int?
+  companyCount Int       @default(0)
+  hitCount     Int       @default(0)
+  error        String?
+  overall      Json?
+  byTag        Json?
+  byYear       Json?
+  byDataPoint  Json?
+  updatedAt    DateTime  @updatedAt
+
+  @@map("extraction_vs_human_runs")
+}
+
+/// Extraction vs human: one classified datapoint slot in the rolling window.
+model ExtractionVsHumanHit {
+  id              String   @id @default(cuid())
+  companyId       String
+  companyName     String
+  wikidataId      String?
+  tags            String[]
+  dataPointId     String
+  reportYear      Int?
+  endDate         DateTime
+  outcome         String
+  discrepancyType String?
+  baselineValue   Float?
+  currentValue    Float?
+  humanActivityAt DateTime
+  computedAt      DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([outcome, dataPointId])
+  @@index([dataPointId])
+  @@index([reportYear])
+  @@index([companyId])
+  @@index([humanActivityAt])
+  @@map("extraction_vs_human_hits")
 }
 
 // Follows the ISO 639 language codes
