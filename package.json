@@ -123,7 +123,8 @@
     "shell-quote": ">=1.11.0",
     "follow-redirects": ">=1.16.2",
     "glob": ">=14.0.6",
-    "minimatch": ">=11.0.1"
+    "minimatch": ">=11.0.8",
+    "ws": ">=8.23.0"
   },
   "prisma": {
     "seed": "node --import=tsx prisma/seed.ts"
