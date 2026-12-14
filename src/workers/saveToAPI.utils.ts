@@ -335,3 +335,46 @@ export function companyReportIdFromPeriodSaveResponse(
   const id = (saved as { companyReportId?: unknown }).companyReportId
   return typeof id === 'string' && id.trim() ? id.trim() : null
 }
+
+/**
+ * Whether a reporting period payload lies in the future relative to `now`.
+ * A period counts as future when its `endDate` is after `now`, or, when there is
+ * no usable `endDate`, when its explicit `year` is after the current calendar year.
+ * Periods without a usable date or year are not treated as future.
+ */
+export function isFutureReportingPeriod(
+  period: any,
+  now: Date = new Date()
+): boolean {
+  const end = period?.endDate
+  if (end !== undefined && end !== null) {
+    const endTime =
+      end instanceof Date ? end.getTime() : Date.parse(String(end))
+    if (Number.isFinite(endTime)) return endTime > now.getTime()
+  }
+
+  if (period?.year !== undefined && period?.year !== null) {
+    const year = Number(period.year)
+    if (Number.isFinite(year)) return year > now.getFullYear()
+  }
+
+  return false
+}
+
+/**
+ * Split reporting periods into those that can be saved and those that lie in the
+ * future (a company cannot yet have reported emissions for them), so that
+ * mistaken periods never reach the database.
+ */
+export function splitFutureReportingPeriods<T>(
+  reportingPeriods: T[],
+  now: Date = new Date()
+): { kept: T[]; dropped: T[] } {
+  const kept: T[] = []
+  const dropped: T[] = []
+  for (const period of reportingPeriods) {
+    if (isFutureReportingPeriod(period, now)) dropped.push(period)
+    else kept.push(period)
+  }
+  return { kept, dropped }
+}

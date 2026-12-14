@@ -4,7 +4,10 @@ import { QUEUE_NAMES } from '../queues'
 import { withCompanySaveLock } from '../lib/companySaveLock'
 import { getCanonicalCompanyIdForThread } from '../lib/pipelineRunCompanyId'
 import { syncReportRunCompanyReportId } from '../lib/reportRunPersistence'
-import { companyReportIdFromPeriodSaveResponse } from './saveToAPI.utils'
+import {
+  companyReportIdFromPeriodSaveResponse,
+  splitFutureReportingPeriods,
+} from './saveToAPI.utils'
 import { companyMutationPath } from '../lib/pipelineCompanyPath'
 
 export interface SaveToApiJob extends PipelineJob {
@@ -98,6 +101,24 @@ export const saveToAPI = new PipelineWorker<SaveToApiJob>(
       }
 
       if (Array.isArray(sanitizedBody?.reportingPeriods)) {
+        // Never save periods that end in the future: the extraction can create
+        // them by mistake (see issue #1191). Log them so a reviewer can see why.
+        const { kept, dropped } = splitFutureReportingPeriods(
+          sanitizedBody.reportingPeriods
+        )
+        if (dropped.length > 0) {
+          job.log(
+            `Dropped ${dropped.length} reporting period(s) dated in the future before saving: ${JSON.stringify(
+              dropped.map((rp: any) => ({
+                startDate: rp?.startDate,
+                endDate: rp?.endDate,
+                year: rp?.year,
+              }))
+            )}`
+          )
+          sanitizedBody.reportingPeriods = kept
+        }
+
         for (const rp of sanitizedBody.reportingPeriods) {
           coerceNullScope3ToEmptyObject(rp.emissions)
         }
