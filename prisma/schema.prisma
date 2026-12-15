@@ -634,6 +634,8 @@ model Metadata {
   employees            Employees?            @relation(fields: [employeesId], references: [id])
   description          Description?          @relation(fields: [descriptionId], references: [id], onDelete: Cascade)
   companyIdentifier    CompanyIdentifier?    @relation(fields: [companyIdentifierId], references: [id], onDelete: SetNull)
+
+  @@index([updatedAt])
 }
 
 enum DatapointErrorStatus {
@@ -948,6 +950,7 @@ model CompanyReport {
   reportingQuality ReportingQuality?
 
   @@unique([companyId, registryReportId])
+  @@index([createdAt])
 }
 
 model Batch {
