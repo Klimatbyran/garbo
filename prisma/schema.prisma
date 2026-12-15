@@ -56,6 +56,7 @@ model Company {
   coverageCrawlState             CoverageCrawlState?
   reviewFlagDismissals           ReviewFlagDismissal[]
   reviewFlagHits                 ReviewFlagHit[]
+  reviewFlagTriage               ReviewFlagTriage[]
   extractionVsHumanHits          ExtractionVsHumanHit[]
 }
 
@@ -547,6 +548,7 @@ model ReportingChange {
   quotes               ReportingChangeQuote[]
   metadata             Metadata[]
   reviewFlagDismissals ReviewFlagDismissal[]
+  reviewFlagTriage     ReviewFlagTriage[]
   company              Company  @relation("ReportingChangeSubject", fields: [companyId], references: [id], onDelete: Cascade)
   counterpartyCompany  Company? @relation("ReportingChangeCounterparty", fields: [counterpartyCompanyId], references: [id], onDelete: SetNull)
   report               Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull, onUpdate: Cascade)
@@ -792,6 +794,44 @@ model ReviewFlagRun {
   updatedAt  DateTime  @updatedAt
 
   @@map("review_flag_runs")
+}
+
+/// Manual Review triage: automated screening verdict for one flag hit.
+/// Keyed on the hit's evidence fingerprint, so new evidence gets a fresh verdict.
+/// Written by Clark's reviewTriage worker; never dismisses or edits data.
+model ReviewFlagTriage {
+  id                  String   @id @default(cuid())
+  flagKey             String
+  companyId           String
+  evidenceFingerprint String
+  /// Groups hits that describe the same underlying issue, e.g. "2022->2023" or "2023".
+  incidentKey         String
+  /// LIKELY_ERROR | NEEDS_HUMAN | LIKELY_EXPLAINED | VALID_AS_REPORTED | NO_SOURCE
+  verdict             String
+  /// 0-100; higher means more likely a real data error.
+  riskScore           Int
+  /// Short English rationale shown to reviewers.
+  explanation         String
+  /// Rule signals that fired, e.g. [{ key: "reverts-next-year", weight: 25, detail: "..." }].
+  signals             Json     @default("[]")
+  /// Source quotes from LLM verification (later tiers): [{ quote, page, sourcePageUrl, reportId }].
+  citations           Json     @default("[]")
+  /// ReportingChange that explains the hit, when one matched.
+  reportingChangeId   String?
+  rulesVersion        String
+  promptVersion       String?
+  model               String?
+  costUsd             Float?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reportingChange ReportingChange? @relation(fields: [reportingChangeId], references: [id], onDelete: SetNull)
+
+  @@unique([flagKey, companyId, evidenceFingerprint])
+  @@index([companyId])
+  @@index([verdict, riskScore])
+  @@map("review_flag_triage")
 }
 
 /// Extraction vs human Accuracy: singleton snapshot run (`current`) + lease (`__lease__`).
