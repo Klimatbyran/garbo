@@ -2,7 +2,9 @@ import {
   buildEarlyRegistryPayload,
   buildRegistryPayload,
   companyReportIdFromPeriodSaveResponse,
+  isFutureReportingPeriod,
   resolveDocumentReportYear,
+  splitFutureReportingPeriods,
 } from '../src/workers/saveToAPI.utils'
 import type { RegistrySaveJobData } from '../src/workers/saveToAPI.utils'
 
@@ -332,5 +334,52 @@ describe('resolveDocumentReportYear', () => {
         reportUrl: 'https://company.com/sustainability-report-2022.pdf',
       })
     ).toBe('2022')
+  })
+})
+
+describe('future reporting periods', () => {
+  const now = new Date('2026-12-12T12:00:00Z')
+
+  it('flags a period whose endDate is after now', () => {
+    expect(
+      isFutureReportingPeriod(
+        { startDate: '2027-01-01', endDate: '2027-12-31' },
+        now
+      )
+    ).toBe(true)
+  })
+
+  it('keeps a period that already ended', () => {
+    expect(
+      isFutureReportingPeriod(
+        { startDate: '2025-01-01', endDate: '2025-12-31' },
+        now
+      )
+    ).toBe(false)
+  })
+
+  it('keeps a period that ended earlier today', () => {
+    expect(isFutureReportingPeriod({ endDate: '2026-12-12' }, now)).toBe(false)
+  })
+
+  it('falls back to the explicit year when there is no endDate', () => {
+    expect(isFutureReportingPeriod({ year: 2027 }, now)).toBe(true)
+    expect(isFutureReportingPeriod({ year: 2026 }, now)).toBe(false)
+  })
+
+  it('does not drop periods with no usable date or year', () => {
+    expect(isFutureReportingPeriod({}, now)).toBe(false)
+    expect(isFutureReportingPeriod({ endDate: 'not a date' }, now)).toBe(false)
+  })
+
+  it('splits kept and dropped periods and preserves order', () => {
+    const periods = [
+      { endDate: '2024-12-31', id: 'a' },
+      { endDate: '2027-06-30', id: 'b' },
+      { endDate: '2025-12-31', id: 'c' },
+    ]
+    const { kept, dropped } = splitFutureReportingPeriods(periods, now)
+    expect(kept.map((p) => p.id)).toEqual(['a', 'c'])
+    expect(dropped.map((p) => p.id)).toEqual(['b'])
   })
 })
