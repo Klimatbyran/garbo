@@ -12,6 +12,8 @@ We utilise an open source queue manager called BullMQ which relies on Redis. The
 
 ## Current Status
 
+**Schema ownership:** Unearth’s live DB migrations are owned by **[UnearthData/clark](https://github.com/UnearthData/clark)** — see [doc/SCHEMA_OWNERSHIP.md](./doc/SCHEMA_OWNERSHIP.md). Do not add new `prisma/migrations` here for the shared Unearth SoR DB. This repo’s migration history is frozen for Klimatkollen legacy-DB work.
+
 Start the validation frontend and pipeline-api to run reports through the Garbo pipeline.
 
 ## Data Flow
@@ -91,7 +93,7 @@ Make a copy of the file `.env.example` and name it `.env`. Fill it in using the 
 
 The API uses GitHub OAuth for authentication. The backend handles the OAuth flow through a single callback endpoint (`/api/auth/github/callback`) registered with GitHub, then redirects users to the appropriate frontend client based on the `state` parameter. Multiple frontend clients can use the same backend by passing an optional `redirect_uri` query parameter when initiating authentication.
 
-**Client API keys (`X-API-Key`):** Read routes under `/api/...` (except `/api/auth/...` and OpenAPI docs) require an `X-API-Key` header unless `ALLOW_ANONYMOUS_CLIENT_API=true` (cutover only). Keys use the format `garb_<lookup>.<secret>`. Run `npm run prisma migrate dev` and seed, then optionally set `GARBO_ALL_ACCESS_API_KEY` / `GARBO_BASE_API_KEY` before `npm run prisma db seed` (or run `npm run seed:client-api` to seed only the API key roles). Hashing uses `API_SECRET` as pepper unless you set `CLIENT_API_KEY_PEPPER`. **validate** / **bolt** dev: set `GARBO_PROXY_CLIENT_API_KEY` in `.env` so the Vite proxy can attach `X-API-Key` when forwarding to Garbo. For implementation detail, manual test matrix, and troubleshooting, see **[doc/API_KEYS.md](./doc/API_KEYS.md)**.
+**Client API keys (`X-API-Key`):** Read routes under `/api/...` (except `/api/auth/...` and OpenAPI docs) require an `X-API-Key` header unless `ALLOW_ANONYMOUS_CLIENT_API=true` (cutover only). Keys use the format `garb_<lookup>.<secret>`. Point `DATABASE_URL` at a DB migrated by **Clark** (`npm run migrate` there), then seed — optionally set `GARBO_ALL_ACCESS_API_KEY` / `GARBO_BASE_API_KEY` before `npm run prisma db seed` (or run `npm run seed:client-api` to seed only the API key roles). Hashing uses `API_SECRET` as pepper unless you set `CLIENT_API_KEY_PEPPER`. **validate** / **bolt** dev: set `GARBO_PROXY_CLIENT_API_KEY` in `.env` so the Vite proxy can attach `X-API-Key` when forwarding to Garbo. For implementation detail, manual test matrix, and troubleshooting, see **[doc/API_KEYS.md](./doc/API_KEYS.md)**.
 
 ### Installing dependencies
 
@@ -120,10 +122,12 @@ You may want a graphical user interface to make it easier to manage your local c
 
 ### Seeding the database for development
 
-This applies migrations and generates the Prisma client. Seed development data (users, tags, GICS, API keys, etc.) in a separate step.
+Apply Unearth SoR migrations from **Clark**, then seed here. Seed development data (users, tags, GICS, API keys, etc.) in a separate step.
 
 ```sh
-npm run prisma migrate dev
+# From UnearthData/clark (owns prisma/migrations):
+npm run migrate
+# Back in garbo:
 npm run prisma db seed
 ```
 
@@ -269,9 +273,9 @@ docker exec -i garbo_test_postgres dropdb -f -U postgres --if-exists garbo
 docker exec -i garbo_test_postgres pg_restore -C -v -d postgres -U postgres < ~/Downloads/backup_garbo_XYZ.dump
 ```
 
-5. Test the DB migrations with `npm run prisma migrate dev`.
+5. Apply any pending Unearth SoR migrations from **Clark** (`npm run migrate` there) — Garbo no longer owns live migrate.
 
-6. Restart the Garbo API and workers and verify the migration was successful.
+6. Restart the Garbo API and workers and verify the schema matches.
 
 ### Testing
 
