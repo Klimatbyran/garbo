@@ -1371,6 +1371,28 @@ model PipelineAutoRunConfig {
   @@map("pipeline_auto_run_config")
 }
 
+/// How fast Clark's Review screening workers run.
+enum ReviewScreeningMode {
+  OFF
+  TRICKLE
+  NORMAL
+}
+
+/// Goffer switch for Clark's Review screening: report check (reviewVerify) and
+/// explanation search (reviewExplain). One row, id "default".
+model ReviewScreeningConfig {
+  id               String              @id @default("default")
+  verifyMode       ReviewScreeningMode @default(OFF) @map("verify_mode")
+  explainMode      ReviewScreeningMode @default(OFF) @map("explain_mode")
+  verifyLastRunAt  DateTime?           @map("verify_last_run_at")
+  explainLastRunAt DateTime?           @map("explain_last_run_at")
+  updatedBy        String?             @map("updated_by")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  @@map("review_screening_config")
+}
+
 /// Model evaluation (Goffer): a locked test set, keyed by the testset/ commit.
 model ModelEvalTestset {
   version     String                   @id
