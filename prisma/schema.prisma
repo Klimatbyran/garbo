@@ -829,6 +829,8 @@ model ReviewFlagTriage {
   verification        Json?
   /// When the report check ran; month-to-date spend sums costUsd by this.
   verifiedAt          DateTime?
+  /// When Clark queued reporting-changes extraction for this hit (Tier 2); Tier 0 reruns once after.
+  explanationSearchAt DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
