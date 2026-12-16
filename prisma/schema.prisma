@@ -824,6 +824,11 @@ model ReviewFlagTriage {
   promptVersion       String?
   model               String?
   costUsd             Float?
+  /// Tier 1 report check: { outcome, checks: [{ year, metric, storedValue, reportedValue, outcome, ... }] }.
+  /// Written by Clark's reviewVerify worker; Tier 0 reruns keep it and re-apply it.
+  verification        Json?
+  /// When the report check ran; month-to-date spend sums costUsd by this.
+  verifiedAt          DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
@@ -833,6 +838,7 @@ model ReviewFlagTriage {
   @@unique([flagKey, companyId, evidenceFingerprint])
   @@index([companyId])
   @@index([verdict, riskScore])
+  @@index([verifiedAt])
   @@map("review_flag_triage")
 }
 
