@@ -57,6 +57,7 @@ model Company {
   reviewFlagDismissals           ReviewFlagDismissal[]
   reviewFlagHits                 ReviewFlagHit[]
   reviewFlagTriage               ReviewFlagTriage[]
+  reviewTriageLabels             ReviewTriageLabel[]
   extractionVsHumanHits          ExtractionVsHumanHit[]
 }
 
@@ -842,6 +843,62 @@ model ReviewFlagTriage {
   @@index([verdict, riskScore])
   @@index([verifiedAt])
   @@map("review_flag_triage")
+}
+
+/// Review feedback loop: one human outcome on a screened flag hit, captured by
+/// Clark's reviewFeedback worker from dismissals and edits. Never written by people.
+model ReviewTriageLabel {
+  id                  String   @id @default(cuid())
+  flagKey             String
+  companyId           String
+  evidenceFingerprint String
+  /// ERROR | EXPLAINED | VALID
+  outcome             String
+  /// DISMISSAL (reason code) | EDIT (hit disappeared after a person edited the value)
+  source              String
+  dismissalId         String?
+  /// Screening verdict, risk and signals at the time of the decision.
+  verdict             String
+  riskScore           Int
+  signals             Json     @default("[]")
+  rulesVersion        String
+  decidedAt           DateTime
+  createdAt           DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([flagKey, companyId, evidenceFingerprint])
+  @@index([decidedAt])
+  @@map("review_triage_labels")
+}
+
+/// Review feedback loop: a proposed change to one rule signal's weight.
+/// The latest ACCEPTED row per signal is added to its coded weight from Clark's
+/// next re-score; reverting it makes the previous accepted row active again.
+model ReviewSignalProposal {
+  id                 String    @id @default(cuid())
+  signalKey          String
+  /// OPEN | ACCEPTED | REJECTED | WITHDRAWN | REVERTED
+  status             String    @default("OPEN")
+  /// Points added to the signal's coded weight before and after this change.
+  currentAdjustment  Int
+  proposedAdjustment Int
+  /// Labels on hits where the signal fired, and how many were real errors.
+  labelCount         Int
+  errorCount         Int
+  /// Labels on hits of the same flags where the signal did not fire.
+  otherLabelCount    Int
+  otherErrorCount    Int
+  rationale          String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  decidedBy          String?
+  decidedAt          DateTime?
+  revertedBy         String?
+  revertedAt         DateTime?
+
+  @@index([signalKey, status])
+  @@map("review_signal_proposals")
 }
 
 /// Extraction vs human Accuracy: singleton snapshot run (`current`) + lease (`__lease__`).
