@@ -52,3 +52,6 @@ CREATE INDEX "review_signal_proposals_signalKey_status_idx" ON "review_signal_pr
 -- AddForeignKey
 ALTER TABLE "review_triage_labels" ADD CONSTRAINT "review_triage_labels_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+
+-- AlterTable: when Tier 0 last saw each hit open, so edit labels skip edits made after it disappeared.
+ALTER TABLE "review_flag_triage" ADD COLUMN "lastSeenAt" TIMESTAMP(3);

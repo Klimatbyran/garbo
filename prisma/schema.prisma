@@ -832,6 +832,8 @@ model ReviewFlagTriage {
   verifiedAt          DateTime?
   /// When Clark queued reporting-changes extraction for this hit (Tier 2); Tier 0 reruns once after.
   explanationSearchAt DateTime?
+  /// Last Tier 0 tick that still found this hit open; feedback counts only edits made before it disappeared.
+  lastSeenAt          DateTime?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
