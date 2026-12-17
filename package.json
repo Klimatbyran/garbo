@@ -97,7 +97,7 @@
     "@types/jsonwebtoken": "^9.0.8",
     "@types/node": "^26.6.6",
     "concurrently": "^10.0.7",
-    "deepl-node": "^1.29.0",
+    "deepl-node": "^2.0.0",
     "eslint": "^10.15.0",
     "eslint-plugin-only-warn": "^1.1.0",
     "exceljs": "^4.1.1",
