@@ -58,6 +58,7 @@ model Company {
   reviewFlagHits                 ReviewFlagHit[]
   reviewFlagTriage               ReviewFlagTriage[]
   reviewTriageLabels             ReviewTriageLabel[]
+  reviewSuggestionDecisions      ReviewSuggestionDecision[]
   extractionVsHumanHits          ExtractionVsHumanHit[]
 }
 
@@ -736,10 +737,11 @@ model User {
 
   // TODO: connect with github ID
   // TODO: store github profile image - or get it via API
-  updated              Metadata[]            @relation("metadata_user_id")
-  verified             Metadata[]            @relation("metadata_verified_by")
-  datapointNotes       DatapointNote[]
-  reviewFlagDismissals ReviewFlagDismissal[]
+  updated                   Metadata[]                 @relation("metadata_user_id")
+  verified                  Metadata[]                 @relation("metadata_verified_by")
+  datapointNotes            DatapointNote[]
+  reviewFlagDismissals      ReviewFlagDismissal[]
+  reviewSuggestionDecisions ReviewSuggestionDecision[]
 }
 
 /// Manual Review tab: dismiss a computed data-quality flag until its evidence fingerprint changes.
@@ -901,6 +903,44 @@ model ReviewSignalProposal {
 
   @@index([signalKey, status])
   @@map("review_signal_proposals")
+}
+
+/// Manual Review: a reviewer's decision on one value the report check suggested.
+/// Accept and edit write the value to the emissions row with a metadata record;
+/// reject only records why, so suggestion accuracy can be measured.
+model ReviewSuggestionDecision {
+  id                  String   @id @default(cuid())
+  flagKey             String
+  companyId           String
+  evidenceFingerprint String
+  year                String
+  /// scope1 | scope2 | scope1And2 | scope3 | statedTotal
+  metric              String
+  /// report-value | unit
+  source              String
+  /// ACCEPTED | EDITED | REJECTED
+  decision            String
+  storedValue         Float
+  suggestedValue      Float
+  /// Value written to the emissions row; null when rejected.
+  appliedValue        Float?
+  /// True when the reviewer marked the written value as verified.
+  markedVerified      Boolean  @default(false)
+  /// Reject reason: STORED_IS_CORRECT | WRONG_SUGGESTED_VALUE | OTHER.
+  reasonCode          String?
+  note                String?
+  /// Metadata row created with the write; null when rejected.
+  metadataId          String?
+  userId              String
+  createdAt           DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([flagKey, companyId, evidenceFingerprint, year, metric])
+  @@index([companyId])
+  @@index([createdAt])
+  @@map("review_suggestion_decisions")
 }
 
 /// Extraction vs human Accuracy: singleton snapshot run (`current`) + lease (`__lease__`).
