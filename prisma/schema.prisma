@@ -777,6 +777,8 @@ model ReviewFlagHit {
   companyId           String
   evidenceFingerprint String
   evidenceSummary     String
+  /// Report each flagged year's value came from: [{ year, reportingPeriodId, companyReportId, reportYear }].
+  sources             Json?
   computedAt          DateTime @default(now())
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -931,13 +933,18 @@ model ReviewSuggestionDecision {
   note                String?
   /// Metadata row created with the write; null when rejected.
   metadataId          String?
+  /// Reporting period (one report's row for the year) the value lives in; "" for decisions made before reports were tracked.
+  reportingPeriodId   String   @default("")
+  /// Report that reporting period belongs to, for the "2024 report" label.
+  companyReportId     String?
   userId              String
   createdAt           DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyReport CompanyReport? @relation(fields: [companyReportId], references: [id], onDelete: SetNull)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([flagKey, companyId, evidenceFingerprint, year, metric])
+  @@unique([flagKey, companyId, evidenceFingerprint, year, metric, reportingPeriodId], map: "review_suggestion_decisions_suggestion_key")
   @@index([companyId])
   @@index([createdAt])
   @@map("review_suggestion_decisions")
@@ -1091,10 +1098,11 @@ model CompanyReport {
   reportPublicationDate DateTime?
   createdAt             DateTime  @default(now())
 
-  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  report           Report?           @relation(fields: [registryReportId], references: [id], onDelete: SetNull)
-  reportingPeriods ReportingPeriod[]
-  reportingQuality ReportingQuality?
+  company                   Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  report                    Report?                    @relation(fields: [registryReportId], references: [id], onDelete: SetNull)
+  reportingPeriods          ReportingPeriod[]
+  reportingQuality          ReportingQuality?
+  reviewSuggestionDecisions ReviewSuggestionDecision[]
 
   @@unique([companyId, registryReportId])
   @@index([createdAt])
