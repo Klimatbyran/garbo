@@ -931,11 +931,14 @@ model ReviewSuggestionDecision {
   note                String?
   /// Metadata row created with the write; null when rejected.
   metadataId          String?
+  /// Report whose reporting period holds the value; null for decisions made before reports were tracked.
+  companyReportId     String?
   userId              String
   createdAt           DateTime @default(now())
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyReport CompanyReport? @relation(fields: [companyReportId], references: [id], onDelete: SetNull)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([flagKey, companyId, evidenceFingerprint, year, metric])
   @@index([companyId])
@@ -1091,10 +1094,11 @@ model CompanyReport {
   reportPublicationDate DateTime?
   createdAt             DateTime  @default(now())
 
-  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  report           Report?           @relation(fields: [registryReportId], references: [id], onDelete: SetNull)
-  reportingPeriods ReportingPeriod[]
-  reportingQuality ReportingQuality?
+  company                   Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  report                    Report?                    @relation(fields: [registryReportId], references: [id], onDelete: SetNull)
+  reportingPeriods          ReportingPeriod[]
+  reportingQuality          ReportingQuality?
+  reviewSuggestionDecisions ReviewSuggestionDecision[]
 
   @@unique([companyId, registryReportId])
   @@index([createdAt])
