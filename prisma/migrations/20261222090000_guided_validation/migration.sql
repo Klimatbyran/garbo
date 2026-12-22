@@ -19,7 +19,6 @@ CREATE TABLE "validation_holds" (
     "companyReportId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "validation_holds_pkey" PRIMARY KEY ("companyReportId")
 );
@@ -38,7 +37,6 @@ CREATE TABLE "validation_checks" (
     "newValue" JSONB,
     "reasonCode" TEXT,
     "note" TEXT,
-    "userId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "validation_checks_pkey" PRIMARY KEY ("id")
@@ -118,9 +116,6 @@ ALTER TABLE "validation_checks" ADD CONSTRAINT "validation_checks_companyReportI
 
 -- AddForeignKey
 ALTER TABLE "validation_checks" ADD CONSTRAINT "validation_checks_reportingPeriodId_fkey" FOREIGN KEY ("reportingPeriodId") REFERENCES "ReportingPeriod"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "validation_checks" ADD CONSTRAINT "validation_checks_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "validation_flags" ADD CONSTRAINT "validation_flags_companyReportId_fkey" FOREIGN KEY ("companyReportId") REFERENCES "CompanyReport"("id") ON DELETE CASCADE ON UPDATE CASCADE;

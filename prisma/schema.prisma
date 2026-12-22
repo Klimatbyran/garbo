@@ -746,7 +746,6 @@ model User {
   reviewSuggestionDecisions ReviewSuggestionDecision[]
   validationTagPresets      ValidationTagPreset[]
   validationHolds           ValidationHold[]
-  validationChecks          ValidationCheck[]
   validationFlagsCreated    ValidationFlag[]           @relation("validation_flag_created_by")
   validationFlagsResolved   ValidationFlag[]           @relation("validation_flag_resolved_by")
 }
@@ -1740,7 +1739,6 @@ model ValidationHold {
   companyReportId String   @id
   userId          String
   expiresAt       DateTime
-  createdAt       DateTime @default(now())
 
   companyReport CompanyReport @relation(fields: [companyReportId], references: [id], onDelete: Cascade)
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1763,19 +1761,17 @@ model ValidationCheck {
   datapointKind     String
   /// Id of the checked row. No foreign key: the check outlives a re-extracted row.
   datapointId       String?
-  /// matched, corrected, not_in_report, not_found, skipped or missing_added.
+  /// matched, corrected, not_in_report, not_found or missing_added.
   outcome           String
   oldValue          Json?
   newValue          Json?
   /// Why the stored value was wrong, e.g. wrong-unit. Only for corrected values.
   reasonCode        String?
   note              String?
-  userId            String
   createdAt         DateTime @default(now())
 
   companyReport   CompanyReport    @relation(fields: [companyReportId], references: [id], onDelete: Cascade)
   reportingPeriod ReportingPeriod? @relation(fields: [reportingPeriodId], references: [id], onDelete: SetNull)
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([companyReportId])
   @@index([reportingPeriodId])
