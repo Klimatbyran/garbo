@@ -73,6 +73,7 @@ await main()
 async function findAndDeleteOrphanedMetadata() {
   const orphanedMetadata = await prisma.metadata.findMany({
     where: {
+      // Every foreign key on Metadata: one left out here loses its history daily.
       AND: [
         { goalId: null },
         { initiativeId: null },
@@ -88,6 +89,9 @@ async function findAndDeleteOrphanedMetadata() {
         { categoryId: null },
         { turnoverId: null },
         { employeesId: null },
+        { descriptionId: null },
+        { companyIdentifierId: null },
+        { reportingChangeId: null },
       ],
     },
   })
