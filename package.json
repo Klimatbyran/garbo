@@ -1,6 +1,6 @@
 {
   "name": "garbo",
-  "version": "6.7.7-rc.5",
+  "version": "6.7.7-rc.6",
   "description": "",
   "type": "module",
   "exports": {
@@ -125,7 +125,8 @@
     "glob": ">=14.0.6",
     "minimatch": ">=11.0.8",
     "ws": ">=8.23.0",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "parse5": "^8.1.1"
   },
   "prisma": {
     "seed": "node --import=tsx prisma/seed.ts"
