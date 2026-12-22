@@ -183,6 +183,8 @@ model ReportingPeriod {
   emissions     Emissions?
   company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companyReport CompanyReport @relation(fields: [companyReportId], references: [id], onDelete: Restrict)
+  validationChecks ValidationCheck[]
+  validationFlags  ValidationFlag[]
 
   @@unique([companyReportId, year])
   @@index([companyId, year])
@@ -742,6 +744,11 @@ model User {
   datapointNotes            DatapointNote[]
   reviewFlagDismissals      ReviewFlagDismissal[]
   reviewSuggestionDecisions ReviewSuggestionDecision[]
+  validationTagPresets      ValidationTagPreset[]
+  validationHolds           ValidationHold[]
+  validationChecks          ValidationCheck[]
+  validationFlagsCreated    ValidationFlag[]           @relation("validation_flag_created_by")
+  validationFlagsResolved   ValidationFlag[]           @relation("validation_flag_resolved_by")
 }
 
 /// Manual Review tab: dismiss a computed data-quality flag until its evidence fingerprint changes.
@@ -1103,6 +1110,9 @@ model CompanyReport {
   reportingPeriods          ReportingPeriod[]
   reportingQuality          ReportingQuality?
   reviewSuggestionDecisions ReviewSuggestionDecision[]
+  validationHold            ValidationHold?
+  validationChecks          ValidationCheck[]
+  validationFlags           ValidationFlag[]
 
   @@unique([companyId, registryReportId])
   @@index([createdAt])
@@ -1704,4 +1714,123 @@ model ModelEvalBaseline {
   setAt   DateTime @updatedAt @map("set_at")
 
   @@map("model_eval_baseline")
+}
+
+/// Guided validation: a reviewer's saved choice of company tags to balance across and to leave out.
+model ValidationTagPreset {
+  id          String   @id @default(cuid())
+  name        String
+  /// Tag slugs. "__none__" stands for companies with none of the other chosen tags.
+  includeTags String[]
+  excludeTags String[]
+  /// Shared presets are listed for every reviewer; only the owner can change them.
+  shared      Boolean  @default(false)
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("validation_tag_presets")
+}
+
+/// Guided validation: keeps two reviewers from being given the same report. Expired rows are free to take over.
+model ValidationHold {
+  companyReportId String   @id
+  userId          String
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  companyReport CompanyReport @relation(fields: [companyReportId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("validation_holds")
+}
+
+/// Guided validation: one row per value a reviewer answered. Append-only.
+model ValidationCheck {
+  id                String   @id @default(cuid())
+  /// Groups the answers saved in one request.
+  submissionId      String
+  /// emissions, economy or goals.
+  dataType          String
+  companyReportId   String
+  /// Null for goals, which belong to the report.
+  reportingPeriodId String?
+  /// Which value was checked, e.g. scope1, scope3Category, turnover, goal.
+  datapointKind     String
+  /// Id of the checked row. No foreign key: the check outlives a re-extracted row.
+  datapointId       String?
+  /// matched, corrected, not_in_report, not_found, skipped or missing_added.
+  outcome           String
+  oldValue          Json?
+  newValue          Json?
+  /// Why the stored value was wrong, e.g. wrong-unit. Only for corrected values.
+  reasonCode        String?
+  note              String?
+  userId            String
+  createdAt         DateTime @default(now())
+
+  companyReport   CompanyReport    @relation(fields: [companyReportId], references: [id], onDelete: Cascade)
+  reportingPeriod ReportingPeriod? @relation(fields: [reportingPeriodId], references: [id], onDelete: SetNull)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyReportId])
+  @@index([reportingPeriodId])
+  @@index([createdAt])
+  @@map("validation_checks")
+}
+
+/// Guided validation: the kinds of problem a reviewer can flag. Seeded in the migration.
+model ValidationIssueType {
+  /// Stable slug, e.g. weird-reporting.
+  key          String  @id
+  labelEn      String
+  labelSv      String
+  helpEn       String?
+  helpSv       String?
+  noteRequired Boolean @default(false)
+  active       Boolean @default(true)
+  sortOrder    Int     @default(0)
+
+  flags ValidationFlag[]
+
+  @@map("validation_issue_types")
+}
+
+/// Guided validation: a report set aside with a question. While open, the report is not offered to reviewers.
+model ValidationFlag {
+  id                String    @id @default(cuid())
+  companyReportId   String
+  reportingPeriodId String?
+  /// emissions, economy or goals; null when the flag is about the whole report.
+  dataType          String?
+  datapointKind     String?
+  /// No foreign key: the flag outlives a re-extracted row.
+  datapointId       String?
+  issueTypeKey      String
+  note              String?
+  /// The reviewer's unsaved answers, and the values the flag is about.
+  context           Json?
+  /// open, resolved or wont_fix.
+  status            String    @default("open")
+  createdById       String
+  resolvedById      String?
+  resolutionNote    String?
+  resolvedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  companyReport   CompanyReport       @relation(fields: [companyReportId], references: [id], onDelete: Cascade)
+  reportingPeriod ReportingPeriod?    @relation(fields: [reportingPeriodId], references: [id], onDelete: SetNull)
+  issueType       ValidationIssueType @relation(fields: [issueTypeKey], references: [key], onDelete: Restrict)
+  createdBy       User                @relation("validation_flag_created_by", fields: [createdById], references: [id], onDelete: Cascade)
+  resolvedBy      User?               @relation("validation_flag_resolved_by", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([companyReportId])
+  @@index([reportingPeriodId])
+  @@map("validation_flags")
 }
