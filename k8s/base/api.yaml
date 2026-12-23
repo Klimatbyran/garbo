@@ -13,25 +13,9 @@ spec:
         app: garbo
     spec:
       terminationGracePeriodSeconds: 60
-      initContainers:
-        - name: db-migration
-          image: ghcr.io/klimatbyran/garbo
-          command: ['npm', 'run', 'migrate']
-          resources:
-            requests:
-              memory: '64Mi'
-              cpu: '100m'
-            limits:
-              memory: '128Mi'
-              cpu: '200m'
-          env:
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgresql
-                  key: postgres-password
-            - name: DATABASE_URL
-              value: postgresql://postgres:$(POSTGRES_PASSWORD)@postgresql:5432/garbo
+      # Unearth SoR schema migrations moved to UnearthData/clark.
+      # Do not re-add a prisma migrate initContainer here.
+      # Keep prisma/migrations as a frozen archive for Klimatkollen legacy DB work only.
       containers:
         - image: ghcr.io/klimatbyran/garbo
           resources:
