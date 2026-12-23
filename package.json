@@ -63,7 +63,6 @@
     "@types/node": "^26.6.6",
     "axios": "^1.16.1",
     "bullmq": "^6.7.8",
-    "cheerio": "^1.0.0",
     "chromadb": "^3.5.0",
     "compromise": "^14.19.0",
     "discord.js": "^14.28.0",
@@ -124,9 +123,7 @@
     "follow-redirects": ">=1.16.2",
     "glob": ">=14.0.6",
     "minimatch": ">=11.0.8",
-    "ws": ">=8.23.0",
-    "css-what": "^8.1.0",
-    "parse5": "^8.1.1"
+    "ws": ">=8.23.0"
   },
   "prisma": {
     "seed": "node --import=tsx prisma/seed.ts"
